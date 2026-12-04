@@ -7,6 +7,9 @@ TEST_DB = "scoutsphere_test"
 os.environ["ENVIRONMENT"] = "test"
 # A separate Redis database, so tests never touch the development stack's counters.
 os.environ["REDIS_URL"] = "redis://localhost:6380/15"
+# Never reach a real model from tests, whatever .env holds: agent tests inject a scripted one.
+os.environ["OPENROUTER_API_KEY"] = ""
+os.environ["AGENT_PROVIDER"] = "openrouter"
 os.environ["DATABASE_URL"] = (
     f"postgresql+asyncpg://scoutsphere:scoutsphere@localhost:5433/{TEST_DB}"
 )
@@ -31,6 +34,7 @@ from app.permissions.context import AuthContext  # noqa: E402
 from app.permissions.sync import sync_rbac  # noqa: E402
 
 TABLES_TO_CLEAN = [
+    "agent_executions", "agent_approvals", "agent_messages", "agent_conversations",
     "player_claims", "shortlist_shares", "shortlist_players", "shortlists", "recruitment_stage_history",
     "recruitment_candidates", "recruitment_requirement_attributes", "recruitment_requirements",
     "audit_logs", "user_sessions", "invitations", "notification_preferences", "notifications",

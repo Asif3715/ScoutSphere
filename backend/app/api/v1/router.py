@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    agent,
     assignments,
     auth,
     clubs,
@@ -39,3 +40,4 @@ api_router.include_router(reports.router)
 api_router.include_router(recruitment.router)
 api_router.include_router(shortlists.router)
 api_router.include_router(media.router)
+api_router.include_router(agent.router)
