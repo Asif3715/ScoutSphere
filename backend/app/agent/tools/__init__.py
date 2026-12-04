@@ -4,6 +4,15 @@ from app.agent.registry import ToolRegistry
 
 REGISTRY = ToolRegistry()
 
-from app.agent.tools import players  # noqa: E402,F401  (registers on import)
+# Registration happens on import.
+from app.agent.tools import (  # noqa: E402,F401
+    analysis,
+    clubs,
+    matches,
+    people,
+    players,
+    recruitment,
+    scouting,
+)
 
 __all__ = ["REGISTRY"]

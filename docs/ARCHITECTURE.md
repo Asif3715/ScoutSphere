@@ -20,12 +20,13 @@ Browser -> Next.js (3000) -> FastAPI /api/v1 (8000) -> PostgreSQL (SQLAlchemy 2 
 | `schemas` | Pydantic request/response models |
 | `repositories` | All database access; tenant-scoped helpers arrive in Phase 1 |
 | `services` / `modules` | Business logic per domain; the AI agent calls these same services |
-| `agent` | AI agent: `llm` (provider seam: OpenRouter via the OpenAI-compatible `ChatOpenAI`, or a scripted mock), `registry` (typed tools with permissions and risk, plus the single executor that validates, authorizes, runs and audits each call), `tools` (wrappers over services), `testing` (scripted chat model) |
+| `agent` | AI agent: `llm` (provider seam: OpenRouter via the OpenAI-compatible `ChatOpenAI`, or a scripted mock), `registry` (typed tools with permissions and risk, plus the single executor that validates, authorizes, runs and audits each call), `tools` (29 read and analysis tools over services), `runner` (LangGraph loop model → tools → model, streamed as SSE), `conversations`, `prompt`, `testing` (scripted, streaming chat model) |
 | `permissions` | RBAC constants and `AuthContext` (Phase 1) |
 | `workers` | Celery tasks (added with first background job) |
 
 ## Decisions
 
+- **Conversation history lives in our own tables, not a LangGraph checkpointer.** Each turn rebuilds the graph around the user's `AuthContext` and replays recent messages (older tool results shortened). One source of truth; a checkpointer can be added if approvals need to pause a graph mid-run.
 - **Agent tools never get their own data path.** A tool validates its arguments with Pydantic and calls a service with the user's own `AuthContext`. Tools the user lacks permission for are not offered to the model. Write tools (risk `low` / `sensitive`) never run from model output: the executor returns `approval_required`, and only an authenticated approval bound to the arguments' hash can run them.
 - **Async SQLAlchemy (asyncpg) for the app, sync psycopg2 for Alembic.** Alembic derives its URL from the same settings.
 - **Constraint naming convention** on `Base.metadata` so migrations are deterministic.

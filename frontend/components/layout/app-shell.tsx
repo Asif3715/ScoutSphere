@@ -19,6 +19,7 @@ const NAV = [
     group: "Club",
     items: [
       { href: "/dashboard", label: "Overview", permission: null },
+      { href: "/assistant", label: "Assistant", permission: "agent:use" },
       { href: "/clubs", label: "Clubs", permission: "clubs:read" },
       { href: "/teams", label: "Teams", permission: "clubs:read" },
       { href: "/players", label: "Players", permission: "players:read" },

@@ -199,3 +199,21 @@ New error codes: `no_profile`, `claim_pending`, `already_claimed`, `not_pending`
 - Candidates carry `squad_team_id` and `squad_team_name` ("Team · Club"): the caller's own organization's active team for that player, or null.
 - A player with a linked account is notified (`squad_joined`, `squad_left`, link `/player`) when added to a team, transferred between teams, or released. Players without an account are skipped.
 - `POST /teams/{id}/players` accepts the organization's own players directly. A player whose record belongs to another organization needs a candidate of the caller's organization at the `signed` stage (any requirement), otherwise 409 `signing_required`. A candidate signed by a different organization does not count.
+
+## AI assistant (read-only)
+
+All routes need `agent:use` and an active organization (`X-Organization-Id`). Conversations belong to one user in one organization; anyone else gets 404.
+
+| Route | Purpose |
+|---|---|
+| `GET /agent/status` | `{enabled, model, max_steps}`. `enabled` is false until `OPENROUTER_API_KEY` is set |
+| `GET /agent/conversations?q=` | The caller's conversations, most recent first (`q` searches titles) |
+| `POST /agent/conversations` | Start one (`{title?}`); the first message sets the title if none was given |
+| `GET /agent/conversations/{id}` | With `messages`: `role` user / assistant / tool; assistant turns carry `tool_calls`; tool turns carry parsed `data` and `ok` |
+| `PATCH /agent/conversations/{id}` | Rename (`{title}`) |
+| `DELETE /agent/conversations/{id}` | Deletes the chat; the `agent_executions` audit rows stay |
+| `POST /agent/conversations/{id}/messages` | `{content}` (1-4000 chars). Answers with `text/event-stream` |
+
+The stream sends `start`, then any of `token {text}`, `tool_start {call_id, name, args}`, `tool_end {call_id, name, ok, status, error_code, data}`, and ends with `done {message_id}` or `error {code, message}` (`model_rate_limited`, `model_timeout`, `model_error`, `internal_error`). Errors known before streaming are ordinary HTTP errors: 404 conversation, 503 `agent_unavailable`, 409 `reply_in_progress` (one reply at a time per conversation).
+
+The agent's tools are offered per role (a tool needing a permission the user lacks is never offered and is refused as unknown), call the same services as these routes, and are recorded in `agent_executions`. Contact details and photo URLs are not sent to the model. Within one answer a repeated identical call is not run again, and after `AGENT_MAX_STEPS` model turns the model must answer without tools.

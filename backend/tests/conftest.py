@@ -7,6 +7,9 @@ TEST_DB = "scoutsphere_test"
 os.environ["ENVIRONMENT"] = "test"
 # A separate Redis database, so tests never touch the development stack's counters.
 os.environ["REDIS_URL"] = "redis://localhost:6380/15"
+# Never reach a real model from tests, whatever .env holds: agent tests inject a scripted one.
+os.environ["OPENROUTER_API_KEY"] = ""
+os.environ["AGENT_PROVIDER"] = "openrouter"
 os.environ["DATABASE_URL"] = (
     f"postgresql+asyncpg://scoutsphere:scoutsphere@localhost:5433/{TEST_DB}"
 )

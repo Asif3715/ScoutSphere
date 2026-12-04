@@ -81,10 +81,11 @@ export function refreshSession(): Promise<TokenResponse | null> {
 /** Fired when the session ends under us (refresh failed): the auth provider signs out. */
 export const SESSION_EXPIRED = "scoutsphere:session-expired";
 
-export async function apiFetch<T>(
+/** fetch() against the API with the session attached; on 401 refreshes once and replays. */
+async function authedFetch(
   path: string,
   init: RequestInit & { json?: unknown; auth?: boolean } = {},
-): Promise<T> {
+): Promise<Response> {
   const { json, auth = true, ...rest } = init;
 
   const send = () => {
@@ -109,6 +110,74 @@ export async function apiFetch<T>(
     else if (hadSession && typeof window !== "undefined")
       window.dispatchEvent(new Event(SESSION_EXPIRED));
   }
+  return res;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit & { json?: unknown; auth?: boolean } = {},
+): Promise<T> {
+  const res = await authedFetch(path, init);
   if (!res.ok) throw await parseError(res);
   return res.status === 204 ? (undefined as T) : res.json();
+}
+
+export type StreamEvent = { type: string } & Record<string, unknown>;
+
+/**
+ * Splits Server-Sent Events text into events. Returns the parsed events and whatever
+ * trailing text is not a complete event yet (keep it and prepend the next chunk).
+ */
+export function parseSse(buffer: string): {
+  events: StreamEvent[];
+  rest: string;
+} {
+  const events: StreamEvent[] = [];
+  const blocks = buffer.replace(/\r\n/g, "\n").split("\n\n");
+  const rest = blocks.pop() ?? "";
+  for (const block of blocks) {
+    const data = block
+      .split("\n")
+      .filter((l) => l.startsWith("data:"))
+      .map((l) => l.slice(5).trimStart())
+      .join("\n");
+    if (!data) continue;
+    try {
+      events.push(JSON.parse(data));
+    } catch {
+      // a malformed event is skipped rather than ending the stream
+    }
+  }
+  return { events, rest };
+}
+
+/**
+ * POSTs and reads a Server-Sent Events response, calling `onEvent` for each event as it
+ * arrives. Errors before the stream starts (403, 404, 409, 503...) throw an ApiError.
+ * Abort with `signal` to stop reading.
+ */
+export async function apiStream(
+  path: string,
+  json: unknown,
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await authedFetch(path, {
+    method: "POST",
+    json,
+    signal,
+    headers: { Accept: "text/event-stream" },
+  });
+  if (!res.ok) throw await parseError(res);
+  if (!res.body) throw new ApiError(500, "no_stream", "No response stream");
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const parsed = parseSse(buffer + value);
+    buffer = parsed.rest;
+    parsed.events.forEach(onEvent);
+  }
+  parseSse(buffer + "\n\n").events.forEach(onEvent);
 }

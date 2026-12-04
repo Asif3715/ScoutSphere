@@ -294,9 +294,18 @@ async def test_long_results_are_truncated(client, monkeypatch):
     assert "[truncated" in res.content and len(res.content) < 200
 
 
-async def test_scout_role_sees_only_its_tools(client):
+async def test_each_role_is_offered_only_its_tools(client):
     token, org = await setup_org(client)
     await add_role_member(client, org, "scout@x.com", "scout")
-    ctx = await context_for("scout@x.com", org)
-    assert ctx.has(catalog.AGENT_USE)
-    assert {t.name for t in REGISTRY.for_context(ctx)} == {"search_players", "get_player"}
+    await add_role_member(client, org, "coach@x.com", "coach")
+    owner = {t.name for t in REGISTRY.for_context(await context_for("own@x.com", org))}
+    scout = {t.name for t in REGISTRY.for_context(await context_for("scout@x.com", org))}
+    coach = {t.name for t in REGISTRY.for_context(await context_for("coach@x.com", org))}
+
+    assert owner == set(REGISTRY.names())
+    assert {"search_players", "search_reports", "list_assignments"} <= scout
+    # scouts have no recruitment or member access, so those tools are never offered
+    assert not scout & {"list_requirements", "pipeline_summary", "compare_players", "list_members"}
+    # coaches cannot browse scouts, so no scout analytics
+    assert not coach & {"search_scouts", "scout_activity"}
+    assert "pipeline_summary" in coach
