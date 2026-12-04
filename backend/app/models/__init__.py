@@ -1,5 +1,11 @@
 """Import every model module here so Alembic autogenerate sees it."""
 
+from app.models.agent import (
+    AgentApproval,
+    AgentConversation,
+    AgentExecution,
+    AgentMessage,
+)
 from app.models.assignment import Assignment, AssignmentHistory
 from app.models.audit import AuditLog
 from app.models.club import Club
@@ -42,6 +48,10 @@ from app.models.team import Team, TeamPlayer
 from app.models.user import User, UserSession
 
 __all__ = [
+    "AgentApproval",
+    "AgentConversation",
+    "AgentExecution",
+    "AgentMessage",
     "Assignment",
     "AssignmentHistory",
     "AuditLog",

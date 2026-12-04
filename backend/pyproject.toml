@@ -8,6 +8,9 @@ dependencies = [
     "asyncpg>=0.32.0",
     "email-validator>=2.4.0",
     "fastapi>=0.163.1",
+    "langchain-core>=1.9.0",
+    "langchain-openai>=1.8.6",
+    "langgraph>=1.2.25",
     "pillow>=13.0.0",
     "psycopg2-binary>=2.9.13",
     "pydantic-settings>=2.16.3",
@@ -34,6 +37,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 asyncio_default_test_loop_scope = "function"
 testpaths = ["tests"]
+# langsmith (pulled in by langchain-core) uses an asyncio API deprecated in Python 3.14
+filterwarnings = ["ignore::DeprecationWarning:langsmith.*"]
 
 [tool.ruff]
 line-length = 100

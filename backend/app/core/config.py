@@ -44,6 +44,23 @@ class Settings(BaseSettings):
     # A leaked link stops working within hours, not days.
     media_url_hours: int = 2
 
+    # AI agent. The model is reached through OpenRouter (OpenAI-compatible API). Without an
+    # API key the agent reports itself unavailable; "mock" replays a script, for tests.
+    agent_provider: str = "openrouter"  # openrouter | mock
+    openrouter_api_key: str | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    agent_model: str = "nvidia/nemotron-3.5-lightning:free"
+    # Tried by OpenRouter when the main model is down or rate-limited. Empty = no fallback.
+    agent_fallback_model: str | None = None
+    agent_temperature: float = 0.2
+    agent_timeout_seconds: float = 60
+    # Model turns per user message before the agent stops and says so.
+    agent_max_steps: int = 8
+    # How long an approval card stays valid before the action must be proposed again.
+    agent_approval_minutes: int = 10
+    # Longest tool result (characters of JSON) handed back to the model.
+    agent_tool_result_chars: int = 12_000
+
     @property
     def sync_database_url(self) -> str:
         """Sync URL used by Alembic."""

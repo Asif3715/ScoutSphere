@@ -31,6 +31,7 @@ from app.permissions.context import AuthContext  # noqa: E402
 from app.permissions.sync import sync_rbac  # noqa: E402
 
 TABLES_TO_CLEAN = [
+    "agent_executions", "agent_approvals", "agent_messages", "agent_conversations",
     "player_claims", "shortlist_shares", "shortlist_players", "shortlists", "recruitment_stage_history",
     "recruitment_candidates", "recruitment_requirement_attributes", "recruitment_requirements",
     "audit_logs", "user_sessions", "invitations", "notification_preferences", "notifications",

@@ -19,12 +19,14 @@ Browser -> Next.js (3000) -> FastAPI /api/v1 (8000) -> PostgreSQL (SQLAlchemy 2 
 | `models` | SQLAlchemy models; imported in `models/__init__.py` for Alembic |
 | `schemas` | Pydantic request/response models |
 | `repositories` | All database access; tenant-scoped helpers arrive in Phase 1 |
-| `services` / `modules` | Business logic per domain; the AI agent will call these same services |
+| `services` / `modules` | Business logic per domain; the AI agent calls these same services |
+| `agent` | AI agent: `llm` (provider seam: OpenRouter via the OpenAI-compatible `ChatOpenAI`, or a scripted mock), `registry` (typed tools with permissions and risk, plus the single executor that validates, authorizes, runs and audits each call), `tools` (wrappers over services), `testing` (scripted chat model) |
 | `permissions` | RBAC constants and `AuthContext` (Phase 1) |
 | `workers` | Celery tasks (added with first background job) |
 
 ## Decisions
 
+- **Agent tools never get their own data path.** A tool validates its arguments with Pydantic and calls a service with the user's own `AuthContext`. Tools the user lacks permission for are not offered to the model. Write tools (risk `low` / `sensitive`) never run from model output: the executor returns `approval_required`, and only an authenticated approval bound to the arguments' hash can run them.
 - **Async SQLAlchemy (asyncpg) for the app, sync psycopg2 for Alembic.** Alembic derives its URL from the same settings.
 - **Constraint naming convention** on `Base.metadata` so migrations are deterministic.
 - **UUID primary keys, timezone-aware timestamps** via mixins.

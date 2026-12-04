@@ -68,3 +68,10 @@ Detailed column definitions are written with each phase's models and kept here i
 **Player accounts (migration 0009):**
 - `players.open_to_offers` (bool, default false) and `players.contact_email`; `players.claimed_by_user_id` (existing, unique) is set only by an approved claim.
 - `player_claims`: `player_id`, `user_id` (the claimant), `organization_id` (the owner at request time, who reviews), `status` (pending / approved / rejected / cancelled), `message`, `decided_by_user_id`, `decided_at`, `decision_note`. A partial unique index allows one pending claim per (player, user).
+- Migration 0010 adds a partial unique index so an account can have only one pending claim at a time.
+
+**AI agent foundations (migration 0011):**
+- `agent_conversations` (per user and organization; `title`, `model`, `last_message_at`) and `agent_messages` (`seq` ordering; `role` user / assistant / tool; `tool_calls` JSONB on assistant turns, `tool_call_id` / `tool_name` on tool turns). Conversation memory only: records are always re-read from the services.
+- `agent_approvals`: a proposed write waiting for the user. Stores the tool name, risk, validated `arguments`, `args_hash` (SHA-256 of the canonical tool name + arguments, so what runs is exactly what was shown), a plain-language `summary`, `status` (pending / approved / rejected / expired / executed / failed) and `expires_at`.
+- `agent_executions`: one row per tool call (tool, risk, arguments, status succeeded / failed / denied / approval_required, error code, duration). Conversation, user and organization links are `SET NULL` so the audit trail outlives a deleted chat. A partial unique index on `idempotency_key` makes an approved write run at most once.
+- LangGraph's checkpoint tables arrive with the agent loop (milestone 2) and are created by its own setup, not by Alembic.
